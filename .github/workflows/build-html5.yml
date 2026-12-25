@@ -1,1 +1,73 @@
 
+name: NovaFlare HTML5 Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "NovaFlare-FNF086-Web-Source-Port.zip"
+      - ".github/workflows/build-html5.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar ferramentas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git unzip zip curl build-essential
+
+      - name: Extrair projeto
+        run: |
+          unzip -q NovaFlare-FNF086-Web-Source-Port.zip
+          cd Funkin-0.8.6
+          test -f project.hxp
+          test -f hmm.json
+
+      - name: Instalar Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.3.7
+
+      - name: Preparar assets
+        run: |
+          cd Funkin-0.8.6
+          git clone https://github.com/FunkinCrew/Funkin.assets.git assets
+          git -C assets checkout 9300719cb261d23f72344807055be6d109c9949c
+          mkdir -p art
+          echo "Web build" > art/readme.txt
+
+      - name: Instalar dependências
+        run: |
+          cd Funkin-0.8.6
+          haxelib --global install hmm
+          haxelib --global run hmm setup
+          haxelib --global run hmm install -q
+
+      - name: Compilar HTML5
+        run: |
+          cd Funkin-0.8.6
+          touch .env
+          haxelib run lime build html5 -release
+
+      - name: Verificar e compactar
+        run: |
+          cd Funkin-0.8.6
+          test -f export/release/html5/bin/index.html
+          cd export/release/html5/bin
+          zip -qr "$GITHUB_WORKSPACE/NovaFlare-FNF086-HTML5-itchio.zip" .
+
+      - name: Publicar artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaFlare-FNF086-HTML5-itchio
+          path: NovaFlare-FNF086-HTML5-itchio.zip
+          retention-days: 7
