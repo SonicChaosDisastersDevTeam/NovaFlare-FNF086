@@ -46,25 +46,24 @@ jobs:
           echo "Web build" > art/readme.txt
 
 
+
       - name: Instalar dependências
         run: |
-          python3 - <<'PY'
-          import json
-          path = "Funkin-0.8.6/hmm.json"
-          with open(path, encoding="utf-8") as f:
-              data = json.load(f)
-          data["dependencies"] = [
-              dep for dep in data["dependencies"]
-              if dep.get("name") not in ("hxcpp", "hxcpp-debug-server")
-          ]
-          with open(path, "w", encoding="utf-8") as f:
-              json.dump(data, f, indent=2)
-          PY
-
           cd Funkin-0.8.6
+
           haxelib --global install hmm
           haxelib --global run hmm setup
           haxelib --global run hmm install -q
+
+          haxelib install lime 8.3.0
+          haxelib install openfl
+          haxelib install flixel
+          haxelib install flixel-addons
+          haxelib install flixel-ui
+
+          haxelib list
+
+
 
       - name: Compilar HTML5
         run: |
